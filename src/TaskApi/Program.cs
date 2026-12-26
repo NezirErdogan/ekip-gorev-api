@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using TaskApi;
 using TaskApi.Data;
 using TaskApi.Errors;
+using TaskApi.Reports;
 using TaskApi.Tasks;
 using TaskApi.Users;
 
@@ -15,6 +16,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<WorkloadReport>();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -34,7 +36,8 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
 }
 
 app.UseExceptionHandler();
@@ -44,8 +47,11 @@ app.UseWhen(
     branch => branch.UseMiddleware<CurrentUserMiddleware>());
 
 var api = app.MapGroup("/api");
-api.MapGet("/users", (AppDbContext db) => db.Users.OrderBy(user => user.Id).Select(user => UserResponse.From(user)).ToListAsync())
-    .WithTags("Users");
 api.MapTaskEndpoints();
+api.MapGet("/users", (AppDbContext db) =>
+        db.Users.OrderBy(user => user.Id).Select(user => UserResponse.From(user)).ToListAsync())
+    .WithTags("Users");
+api.MapGet("/reports/workload", (WorkloadReport report) => report.GetAsync())
+    .WithTags("Reports");
 
 app.Run();
