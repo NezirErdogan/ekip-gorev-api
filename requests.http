@@ -1,0 +1,90 @@
+@host = http://localhost:5080
+
+### Users (1 Ayşe is the manager)
+GET {{host}}/api/users
+X-User-Id: 1
+
+### Create a task for Mehmet
+POST {{host}}/api/tasks
+X-User-Id: 1
+Content-Type: application/json
+
+{
+  "title": "Prepare the release notes",
+  "assigneeId": 2,
+  "priority": "high",
+  "dueDate": "2027-01-15"
+}
+
+### List tasks
+GET {{host}}/api/tasks?status=todo&assigneeId=2&page=1&pageSize=20
+X-User-Id: 2
+
+### The requests below expect that the task created above has id 1
+@taskId = 1
+
+### Rejected with 409: To Do cannot go straight to Done
+POST {{host}}/api/tasks/{{taskId}}/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "status": "done" }
+
+### Rejected with 403: Zeynep cannot move Mehmet's task
+POST {{host}}/api/tasks/{{taskId}}/status
+X-User-Id: 3
+Content-Type: application/json
+
+{ "status": "in_progress" }
+
+### Mehmet starts his task
+POST {{host}}/api/tasks/{{taskId}}/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "status": "in_progress" }
+
+### Add a subtask
+POST {{host}}/api/tasks/{{taskId}}/subtasks
+X-User-Id: 2
+Content-Type: application/json
+
+{ "title": "Collect the changes" }
+
+### Rejected with 409 while the subtask is open
+POST {{host}}/api/tasks/{{taskId}}/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "status": "done" }
+
+### Finish the subtask
+PUT {{host}}/api/tasks/{{taskId}}/subtasks/1
+X-User-Id: 2
+Content-Type: application/json
+
+{ "isDone": true }
+
+### Status history
+GET {{host}}/api/tasks/{{taskId}}/status-history
+X-User-Id: 2
+
+### Update a task
+PUT {{host}}/api/tasks/{{taskId}}
+X-User-Id: 3
+Content-Type: application/json
+
+{
+  "title": "Prepare and publish the release notes",
+  "assigneeId": 2,
+  "priority": "medium",
+  "dueDate": "2027-01-20"
+}
+
+### Delete a task
+DELETE {{host}}/api/tasks/{{taskId}}
+X-User-Id: 1
+
+### Workload report
+GET {{host}}/api/reports/workload
+X-User-Id: 1
