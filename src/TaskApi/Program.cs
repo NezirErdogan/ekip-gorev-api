@@ -38,6 +38,14 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
+
+    if (args is ["seed", .. var seedArgs])
+    {
+        var taskCount = seedArgs is [var count] ? int.Parse(count) : SampleData.DefaultTaskCount;
+        await SampleData.AddAsync(db, app.Services.GetRequiredService<Clock>(), taskCount);
+        Console.WriteLine($"Added {taskCount} sample tasks.");
+        return;
+    }
 }
 
 app.UseExceptionHandler();
