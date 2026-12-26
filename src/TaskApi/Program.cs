@@ -17,6 +17,7 @@ builder.Services.AddSingleton<Clock>();
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<WorkloadReport>();
+builder.Services.AddOpenApi(options => options.AddUserIdHeader());
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -50,9 +51,12 @@ using (var scope = app.Services.CreateScope())
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Team Task API"));
 app.UseWhen(
     context => context.Request.Path.StartsWithSegments("/api"),
     branch => branch.UseMiddleware<CurrentUserMiddleware>());
+
+app.MapOpenApi();
 
 var api = app.MapGroup("/api");
 api.MapTaskEndpoints();
